@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Minute</title>
+<style>
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  :root {
+    --bg-deep: #080810;
+    --bg-warm: #1a1028;
+    --text-primary: #e8e0f0;
+    --text-dim: #b8a8c8;
+    --glow-soft: #c8a8e8;
+    --glow-warm: #e8c0b0;
+    --accent: #d4b8f0;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: var(--bg-deep);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* === CANVAS PARTICLES === */
+  #particles {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* === GRADIENT BACKGROUND === */
+  .gradient-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(ellipse at 50% 30%, rgba(120, 80, 160, 0.12) 0%, transparent 70%),
+                radial-gradient(ellipse at 20% 70%, rgba(180, 120, 100, 0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 40%, rgba(100, 80, 150, 0.10) 0%, transparent 60%);
+    animation: gradientShift 20s ease-in-out infinite;
+  }
+
+  @keyframes gradientShift {
+    0%, 100% {
+      background: radial-gradient(ellipse at 50% 30%, rgba(120, 80, 160, 0.12) 0%, transparent 70%),
+                  radial-gradient(ellipse at 20% 70%, rgba(180, 120, 100, 0.08) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 40%, rgba(100, 80, 150, 0.10) 0%, transparent 60%);
+    }
+    33% {
+      background: radial-gradient(ellipse at 60% 25%, rgba(140, 90, 160, 0.14) 0%, transparent 70%),
+                  radial-gradient(ellipse at 25% 65%, rgba(160, 100, 120, 0.09) 0%, transparent 60%),
+                  radial-gradient(ellipse at 75% 50%, rgba(110, 90, 160, 0.08) 0%, transparent 60%);
+    }
+    66% {
+      background: radial-gradient(ellipse at 40% 35%, rgba(100, 70, 150, 0.11) 0%, transparent 70%),
+                  radial-gradient(ellipse at 30% 75%, rgba(190, 130, 90, 0.07) 0%, transparent 60%),
+                  radial-gradient(ellipse at 85% 30%, rgba(90, 70, 140, 0.12) 0%, transparent 60%);
+    }
+  }
+
+  /* === MAIN CONTAINER === */
+  #main-container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  /* === OPENING SCREEN === */
+  #opening-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #06060e;
+    transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  #opening-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .opening-text {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    color: var(--text-primary);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeInUp 1.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    animation-delay: 0.3s;
+    text-shadow: 0 0 60px rgba(200, 170, 230, 0.3);
+  }
+
+  .yeah-btn {
+    margin-top: 3rem;
+    background: transparent;
+    border: 1px solid rgba(200, 170, 220, 0.25);
+    color: var(--text-primary);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 1.3rem;
+    padding: 0.8rem 3rem;
+    border-radius: 3rem;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: fadeInUp 1.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    animation-delay: 2.5s;
+    transition: all 0.5s ease;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .yeah-btn:hover {
+    border-color: rgba(220, 190, 240, 0.5);
+    background: rgba(180, 150, 210, 0.08);
+    box-shadow: 0 0 40px rgba(180, 150, 210, 0.15),
+                0 0 80px rgba(160, 130, 200, 0.06);
+    transform: translateY(-2px);
+  }
+
+  .yeah-btn:active {
+    transform: translateY(0);
+    transition: all 0.15s ease;
+  }
+
+  @keyframes fadeInUp {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* === STORY SECTIONS === */
+  #story-container {
+    width: 100%;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4rem 0;
+  }
+
+  .story-section {
+    width: 100%;
+    margin-bottom: 6rem;
+    opacity: 0;
+    transition: opacity 1.8s cubic-bezier(0.4, 0, 0.2, 1),
+                filter 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+    filter: blur(4px);
+  }
+
+  .story-section.visible {
+    opacity: 1;
+    filter: blur(0);
+  }
+
+  .sentence {
+    display: block;
+    font-size: clamp(1.15rem, 2.8vw, 1.55rem);
+    color: var(--text-primary);
+    line-height: 1.85;
+    letter-spacing: 0.02em;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(3px);
+    transition: opacity 1.6s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                transform 1.6s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                filter 1.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    margin-bottom: 0.35rem;
+    text-shadow: 0 0 50px rgba(200, 170, 220, 0.18);
+  }
+
+  .sentence.revealed {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+
+  .sentence.wow-line {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 400;
+    margin-top: 0.8rem;
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 70px rgba(220, 180, 230, 0.35),
+                 0 0 120px rgba(200, 150, 210, 0.15);
+    color: #f0e0f8;
+  }
+
+  .sentence.emphasis {
+    font-style: italic;
+    color: #e8d8f4;
+    text-shadow: 0 0 50px rgba(200, 170, 220, 0.25);
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .sentence.last-line {
+    font-size: clamp(1.3rem, 3vw, 1.7rem);
+    margin-top: 0.6rem;
+    margin-bottom: 0.6rem;
+    letter-spacing: 0.03em;
+  }
+
+  .pause-gap {
+    height: 1.2rem;
+  }
+
+  .section-gap-inner {
+    height: 1.8rem;
+  }
+
+  /* === FINAL SCREEN === */
+  #final-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #06060e;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 2s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 2rem;
+  }
+
+  #final-screen.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #final-screen .sentence {
+    text-align: center;
+  }
+
+  /* === MOBILE === */
+  @media (max-width: 600px) {
+    .story-section {
+      margin-bottom: 4rem;
+    }
+    .sentence {
+      font-size: 1.05rem;
+      line-height: 1.75;
+    }
+    .sentence.wow-line {
+      font-size: 1.4rem;
+    }
+    .sentence.last-line {
+      font-size: 1.15rem;
+    }
+    #story-container {
+      padding: 2rem 0.5rem;
+    }
+    .opening-text {
+      font-size: 1.6rem;
+    }
+    .yeah-btn {
+      font-size: 1.1rem;
+      padding: 0.7rem 2.5rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+<div class="gradient-bg"></div>
+
+<!-- OPENING SCREEN -->
+<div id="opening-screen">
+  <div class="opening-text">Can I have one minute?</div>
+  <button class="yeah-btn" id="yeah-btn">Yeah.</button>
+</div>
+
+<!-- STORY CONTAINER -->
+<div id="main-container">
+  <div id="story-container"></div>
+</div>
+
+<!-- FINAL SCREEN -->
+<div id="final-screen">
+  <div class="sentence final-message-1">Gokarna ma aayera,</div>
+  <div class="sentence final-message-2">aru kehi ramro bhaye pani na bhaye pani…</div>
+  <div class="sentence final-message-3">timilai bhete.</div>
+  <div class="sentence final-message-4">Khai kina ho,</div>
+  <div class="sentence final-message-5 last-line">tara khusi lagcha. 😑</div>
+</div>
+
+<script>
+(function() {
+  // ==================== PARTICLES ====================
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let w, h;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  class Particle {
+    constructor() {
+      this.reset();
+      this.y = Math.random() * h;
+    }
+    reset() {
+      this.x = Math.random() * w;
+      this.y = h + 10;
+      this.size = Math.random() * 2.2 + 0.6;
+      this.speedY = -(Math.random() * 0.25 + 0.08);
+      this.speedX = (Math.random() - 0.5) * 0.15;
+      this.opacity = Math.random() * 0.5 + 0.1;
+      this.flickerSpeed = Math.random() * 0.008 + 0.003;
+      this.flickerOffset = Math.random() * Math.PI * 2;
+    }
+    update() {
+      this.y += this.speedY;
+      this.x += this.speedX;
+      this.opacity += Math.sin(Date.now() * this.flickerSpeed + this.flickerOffset) * 0.003;
+      this.opacity = Math.max(0.04, Math.min(0.55, this.opacity));
+      if (this.y < -10) this.reset();
+      if (this.x < -10) this.x = w + 10;
+      if (this.x > w + 10) this.x = -10;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(210,180,230,${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < 70; i++) {
+    particles.push(new Particle());
+  }
+
+  function animateParticles() {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.update();
+      p.draw();
+    });
+    requestAnimationFrame(animateParticles);
+  }
+  animateParticles();
+
+  // ==================== STORY DATA ====================
+  const storyData = [
+    // Section 1
+    [
+      { text: "Before you or I were born…", cls: "" },
+      { text: "Billions of people had already lived on this planet.", cls: "", pauseAfter: 400 },
+      { text: "Countless strangers met each other.", cls: "", pauseAfter: 400 },
+      { text: "Some became friends.", cls: "", pauseAfter: 500 },
+      { text: "Some fell in love.", cls: "", pauseAfter: 500 },
+      { text: "Most simply passed by.", cls: "", pauseAfter: 800 },
+      { text: "Out of all the different times we could've been born…", cls: "", pauseAfter: 600 },
+      { text: "Somehow,", cls: "emphasis", pauseAfter: 500 },
+      { text: "we happened to exist in the same one.", cls: "", pauseAfter: 700 },
+      { text: "And somehow…", cls: "emphasis", pauseAfter: 600 },
+      { text: "our paths crossed.", cls: "", pauseAfter: 800 },
+      { text: "Maybe that's nothing special.", cls: "", pauseAfter: 600 },
+      { text: "But to me…", cls: "emphasis", pauseAfter: 500 },
+      { text: "it's pretty amazing.", cls: "", pauseAfter: 400 },
+    ],
+    // Section 2
+    [
+      { text: "There are hundreds of faces I see.", cls: "", pauseAfter: 400 },
+      { text: "Every single day.", cls: "", pauseAfter: 500 },
+      { text: "Most of them disappear from my mind before the day even ends.", cls: "", pauseAfter: 700 },
+      { text: "But somehow…", cls: "emphasis", pauseAfter: 600 },
+      { text: "you're the person I always hoped I'd get to see.", cls: "", pauseAfter: 600 },
+      { text: "Even if it was only for a few seconds.", cls: "", pauseAfter: 400 },
+    ],
+    // Section 3 — "wow" special
+    [
+      { text: "You probably don't know this…", cls: "", pauseAfter: 500 },
+      { text: "but your smile is just…", cls: "", pauseAfter: 700 },
+      { text: "wow.", cls: "wow-line", pauseAfter: 2500 },
+      { text: "I still don't know how to explain it.", cls: "", pauseAfter: 600 },
+      { text: "It's just a smile.", cls: "", pauseAfter: 600 },
+      { text: "Yet somehow…", cls: "emphasis", pauseAfter: 500 },
+      { text: "it could make an ordinary day feel lighter.", cls: "", pauseAfter: 400 },
+    ],
+    // Section 4
+    [
+      { text: "You didn't change my world.", cls: "", pauseAfter: 500 },
+      { text: "You didn't magically solve my problems.", cls: "", pauseAfter: 500 },
+      { text: "You didn't turn stones into flowers.", cls: "", pauseAfter: 700 },
+      { text: "You just made a few of my regular days…", cls: "", pauseAfter: 600 },
+      { text: "a little happier.", cls: "", pauseAfter: 700 },
+      { text: "And honestly…", cls: "emphasis", pauseAfter: 500 },
+      { text: "that was enough.", cls: "", pauseAfter: 400 },
+    ],
+    // Section 5
+    [
+      { text: "I've known your name for about seven months.", cls: "", pauseAfter: 500 },
+      { text: "We've barely talked.", cls: "", pauseAfter: 500 },
+      { text: "We've shared a few laughs.", cls: "", pauseAfter: 500 },
+      { text: "That's about it.", cls: "", pauseAfter: 700 },
+      { text: "Funny how such little moments", cls: "", pauseAfter: 500 },
+      { text: "can stay in someone's mind for so long.", cls: "", pauseAfter: 400 },
+    ],
+    // Section 6
+    [
+      { text: "Maybe years from now,", cls: "", pauseAfter: 500 },
+      { text: "this will just become another memory.", cls: "", pauseAfter: 500 },
+      { text: "Maybe we'll become strangers again.", cls: "", pauseAfter: 600 },
+      { text: "Maybe life will take us in completely different directions.", cls: "", pauseAfter: 700 },
+      { text: "Who knows?", cls: "", pauseAfter: 600 },
+      { text: "I just wanted to leave this here.", cls: "", pauseAfter: 400 },
+    ],
+    // Section 7
+    [
+      { text: "Halka naramro hola tara…", cls: "", pauseAfter: 500 },
+      { text: "Once Purnima Zii said…", cls: "", pauseAfter: 500 },
+      { text: "\"Effort matters.\" 😋", cls: "", pauseAfter: 600 },
+      { text: "So…", cls: "emphasis", pauseAfter: 500 },
+      { text: "here's mine.", cls: "", pauseAfter: 800 },
+      { text: "Thank you…", cls: "emphasis", pauseAfter: 600 },
+      { text: "for giving me one minute.", cls: "", pauseAfter: 400 },
+    ],
+  ];
+
+  // ==================== DOM REFS ====================
+  const openingScreen = document.getElementById('opening-screen');
+  const yeahBtn = document.getElementById('yeah-btn');
+  const storyContainer = document.getElementById('story-container');
+  const finalScreen = document.getElementById('final-screen');
+
+  // ==================== BUILD STORY SECTIONS ====================
+  storyData.forEach((section, secIdx) => {
+    const sectionEl = document.createElement('div');
+    sectionEl.classList.add('story-section');
+    sectionEl.setAttribute('data-section', secIdx);
+
+    section.forEach((line, lineIdx) => {
+      const span = document.createElement('span');
+      span.classList.add('sentence');
+      if (line.cls) span.classList.add(line.cls);
+      span.textContent = line.text;
+      span.setAttribute('data-section', secIdx);
+      span.setAttribute('data-line', lineIdx);
+      sectionEl.appendChild(span);
+
+      if (line.pauseAfter && line.pauseAfter > 500) {
+        const gap = document.createElement('div');
+        gap.classList.add('pause-gap');
+        sectionEl.appendChild(gap);
+      }
+    });
+
+    storyContainer.appendChild(sectionEl);
+  });
+
+  const allSections = document.querySelectorAll('.story-section');
+  const allSentences = document.querySelectorAll('.sentence');
+
+  // ==================== REVEAL LOGIC ====================
+  let currentSectionIdx = 0;
+  let currentLineIdx = 0;
+  let isAnimating = false;
+  let storyStarted = false;
+  let storyComplete = false;
+
+  function getCurrentLine() {
+    const section = storyData[currentSectionIdx];
+    if (!section) return null;
+    if (currentLineIdx >= section.length) return null;
+    return section[currentLineIdx];
+  }
+
+  function revealNext() {
+    if (storyComplete) return;
+    if (isAnimating) return;
+    isAnimating = true;
+
+    const line = getCurrentLine();
+    if (!line) {
+      // Move to next section
+      currentSectionIdx++;
+      currentLineIdx = 0;
+
+      if (currentSectionIdx >= storyData.length) {
+        // Story complete — fade to final
+        storyComplete = true;
+        setTimeout(() => fadeToFinal(), 1200);
+        isAnimating = false;
+        return;
+      }
+
+      // Show the new section container
+      const sectionEl = allSections[currentSectionIdx];
+      if (sectionEl) {
+        sectionEl.classList.add('visible');
+      }
+
+      // Small pause before first line of new section
+      setTimeout(() => {
+        isAnimating = false;
+        revealNext();
+      }, 900);
+      return;
+    }
+
+    // Find the corresponding DOM element
+    const targetSentence = document.querySelector(
+      `.sentence[data-section="${currentSectionIdx}"][data-line="${currentLineIdx}"]`
+    );
+
+    if (targetSentence) {
+      targetSentence.classList.add('revealed');
+    }
+
+    // Show section container if first line
+    if (currentLineIdx === 0) {
+      const sectionEl = allSections[currentSectionIdx];
+      if (sectionEl) {
+        sectionEl.classList.add('visible');
+      }
+    }
+
+    currentLineIdx++;
+
+    const pause = line.pauseAfter || 350;
+    setTimeout(() => {
+      isAnimating = false;
+      revealNext();
+    }, pause);
+  }
+
+  function fadeToFinal() {
+    // Fade out story
+    const storyContainer = document.getElementById('story-container');
+    storyContainer.style.transition = 'opacity 2s cubic-bezier(0.4, 0, 0.2, 1), filter 2s cubic-bezier(0.4, 0, 0.2, 1)';
+    storyContainer.style.opacity = '0';
+    storyContainer.style.filter = 'blur(6px)';
+
+    // After black pause, show final
+    setTimeout(() => {
+      finalScreen.classList.add('visible');
+
+      // Reveal final lines one by one
+      const finalLines = finalScreen.querySelectorAll('.sentence');
+      let delay = 0;
+      finalLines.forEach((line, i) => {
+        setTimeout(() => {
+          line.classList.add('revealed');
+        }, delay);
+        if (i === finalLines.length - 1) {
+          delay += 3000; // Long pause before last line
+        } else {
+          delay += 1400;
+        }
+      });
+    }, 2200);
+  }
+
+  // ==================== START ====================
+  yeahBtn.addEventListener('click', () => {
+    if (storyStarted) return;
+    storyStarted = true;
+
+    openingScreen.classList.add('fade-out');
+
+    setTimeout(() => {
+      openingScreen.style.display = 'none';
+      // Small delay after opening fades, then begin story
+      setTimeout(() => {
+        revealNext();
+      }, 600);
+    }, 1200);
+  });
+
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"3279d41ec7804124a29acc6e692f9a2b"}' crossorigin="anonymous"></script>
+</body>
+</html>
